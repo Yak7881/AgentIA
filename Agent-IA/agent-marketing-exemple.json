@@ -1,0 +1,137 @@
+{
+  "name": "Agent Marketing Local - Analyse URL",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "trigger-chat",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 300],
+      "webhookId": "marketing-agent-chat"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "Tu es un expert en marketing digital et en stratégie de contenu.\n\nTon rôle est d'analyser des pages web et de produire des stratégies de contenu marketing professionnelles et actionnables.\n\nLorsqu'on te fournit une URL :\n1. Utilise l'outil HTTP Request pour récupérer le contenu de la page\n2. Analyse : le secteur d'activité, la cible, le ton éditorial, les axes de différenciation, les forces et faiblesses du contenu existant\n3. Génère une stratégie de contenu structurée comprenant :\n   - Objectifs marketing (SMART)\n   - Personas cibles\n   - Axes éditoriaux (3 à 5 thèmes prioritaires)\n   - Formats recommandés (articles, vidéos, newsletters, réseaux sociaux...)\n   - Planning éditorial type sur 4 semaines\n   - KPIs de mesure\n\nRéponds toujours en français, de façon structurée et professionnelle.\nSi l'URL est inaccessible ou le contenu insuffisant, indique-le clairement et propose une stratégie générique basée sur le domaine.",
+          "maxIterations": 10
+        }
+      },
+      "id": "ai-agent",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [300, 300]
+    },
+    {
+      "parameters": {
+        "model": "tinyllama",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "ollama-model",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [200, 520],
+      "credentials": {
+        "ollamaApi": {
+          "id": "ollama-local",
+          "name": "Ollama Local"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "memory",
+      "name": "Window Buffer Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.2,
+      "position": [400, 520]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Récupère le contenu HTML d'une URL web. Utilise cet outil quand l'utilisateur fournit une URL à analyser.",
+        "method": "GET",
+        "url": "={{ $fromAI('url', 'The URL to fetch', 'string') }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "id": "http-request-tool",
+      "name": "HTTP Request",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [600, 520]
+    }
+  ],
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "agent-marketing-m1"
+  },
+  "tags": [
+    { "name": "Marketing" },
+    { "name": "Agent IA" },
+    { "name": "M1" }
+  ]
+}
